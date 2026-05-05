@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kamp Günlüğü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --forest: #1a2e1a;
+  --moss: #3d5a3e;
+  --sage: #7a9e7e;
+  --cream: #f5f0e8;
+  --amber: #d4873a;
+  --ember: #b85c2a;
+  --bark: #5c3d2e;
+  --mist: #c8d8c9;
+  --dark: #0d1a0d;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body {
+  font-family:'Source Sans 3',sans-serif;
+  background:var(--forest);
+  color:var(--cream);
+  min-height:100vh;
+  overflow-x:hidden;
+  padding-bottom:90px;
+}
+.header {
+  background:linear-gradient(180deg,var(--dark) 0%,var(--forest) 100%);
+  padding:24px 20px 0;
+}
+.header-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.logo { font-family:'Playfair Display',serif; font-size:26px; font-weight:900; color:var(--cream); letter-spacing:-1px; }
+.logo span { color:var(--amber); }
+.tabs { display:flex; border-bottom:2px solid rgba(122,158,126,0.2); }
+.tab { flex:1; padding:12px 6px; text-align:center; font-size:11px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; color:var(--sage); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all 0.2s; }
+.tab.active { color:var(--amber); border-bottom-color:var(--amber); }
+.tab-icon { font-size:18px; display:block; margin-bottom:3px; }
+.page { display:none; padding:16px; }
+.page.active { display:block; }
+.stitle { font-family:'Playfair Display',serif; font-size:17px; font-weight:700; color:var(--cream); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.stitle::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--moss),transparent); }
+.card { background:rgba(255,255,255,0.04); border:1px solid rgba(122,158,126,0.2); border-radius:16px; padding:16px; margin-bottom:14px; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px; }
+.row2:last-child, .row3:last-child { margin-bottom:0; }
+.lbl { font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--sage); display:block; margin-bottom:5px; }
+input, textarea, select { width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(122,158,126,0.3); border-radius:10px; padding:10px 12px; color:var(--cream); font-family:'Source Sans 3',sans-serif; font-size:14px; outline:none; transition:border-color 0.2s; -webkit-appearance:none; appearance:none; }
+input:focus, textarea:focus, select:focus { border-color:var(--amber); }
+input::placeholder, textarea::placeholder { color:rgba(200,216,201,0.35); }
+select option { background:#1a2e1a; color:#f5f0e8; }
+textarea { resize:none; height:80px; }
+.gps-box { background:rgba(61,90,62,0.25); border:1px solid rgba(122,158,126,0.3); border-radius:14px; padding:14px; margin-bottom:14px; display:flex; flex-direction:column; gap:10px; }
+.gps-row { display:flex; gap:8px; align-items:stretch; }
+.gps-btn { flex-shrink:0; background:linear-gradient(135deg,var(--moss),#2a4a2b); border:1px solid var(--sage); color:var(--cream); border-radius:10px; padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; font-family:'Source Sans 3',sans-serif; white-space:nowrap; display:flex; align-items:center; gap:6px; transition:all 0.2s; }
+.gps-btn:active { opacity:0.8; }
+.gps-btn.loading { opacity:0.6; pointer-events:none; }
+.gps-status { flex:1; background:rgba(255,255,255,0.04); border:1px solid rgba(122,158,126,0.2); border-radius:10px; padding:10px 12px; font-size:12px; color:var(--sage); display:flex; align-items:center; gap:6px; min-height:42px; }
+.gps-status.ok { color:var(--cream); border-color:var(--sage); }
+.gps-status.err { color:#d4673a; border-color:rgba(184,92,42,0.4); }
+.mini-map { width:100%; height:180px; border-radius:12px; background:radial-gradient(ellipse at center,#1e3a1e 0%,#0d1a0d 100%); position:relative; overflow:hidden; border:1px solid var(--moss); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:8px; color:var(--sage); font-size:13px; margin-bottom:10px; }
+.mini-map canvas { position:absolute; inset:0; }
+.mini-map .map-pin { position:absolute; font-size:32px; transform:translate(-50%,-100%); filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6)); transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1); pointer-events:none; z-index:2; }
+.mini-map .map-coords { position:absolute; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:var(--mist); z-index:2; background:rgba(13,26,13,0.7); padding:4px; }
+.mini-map .map-placeholder { text-align:center; z-index:2; }
+.mini-map .map-placeholder .big { font-size:36px; opacity:0.3; margin-bottom:6px; }
+.stars { display:flex; gap:8px; }
+.star { font-size:30px; cursor:pointer; color:rgba(122,158,126,0.25); transition:color 0.15s; line-height:1; user-select:none; }
+.star.on { color:var(--amber); }
+.tgroup { display:flex; border:1px solid rgba(122,158,126,0.25); border-radius:10px; overflow:hidden; }
+.tgl { flex:1; padding:10px; text-align:center; font-size:13px; font-weight:600; cursor:pointer; color:var(--sage); border:none; background:transparent; font-family:'Source Sans 3',sans-serif; transition:all 0.2s; }
+.tgl.on { background:linear-gradient(135deg,var(--moss),var(--forest)); color:var(--cream); }
+.chips { display:flex; flex-wrap:wrap; gap:7px; }
+.chip { background:rgba(255,255,255,0.05); border:1px solid rgba(122,158,126,0.25); border-radius:20px; padding:6px 13px; font-size:12px; color:var(--sage); cursor:pointer; transition:all 0.2s; user-select:none; }
+.chip.on { background:rgba(212,135,58,0.2); border-color:var(--amber); color:var(--amber); }
+.btn { width:100%; background:linear-gradient(135deg,var(--amber),var(--ember)); color:white; border:none; border-radius:14px; padding:16px; font-family:'Source Sans 3',sans-serif; font-size:15px; font-weight:600; cursor:pointer; margin-top:4px; }
+.btn:active { opacity:0.85; }
+.sgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+.sbox { background:rgba(255,255,255,0.04); border:1px solid rgba(122,158,126,0.2); border-radius:14px; padding:14px 8px; text-align:center; }
+.sval { font-family:'Playfair Display',serif; font-size:22px; font-weight:700; color:var(--amber); display:block; line-height:1; }
+.slbl { font-size:10px; color:var(--sage); text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; display:block; }
+.tcard { background:rgba(255,255,255,0.04); border:1px solid rgba(122,158,126,0.2); border-radius:16px; padding:14px 14px 14px 18px; margin-bottom:12px; position:relative; }
+.tcard::before { content:''; position:absolute; left:0;top:0;bottom:0;width:4px; background:linear-gradient(180deg,var(--amber),var(--moss)); border-radius:16px 0 0 16px; }
+.thead { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; }
+.tname { font-family:'Playfair Display',serif; font-size:16px; font-weight:700; color:var(--cream); flex:1; padding-right:8px; }
+.tstars { color:var(--amber); font-size:13px; }
+.tmeta { font-size:11px; color:var(--sage); margin-bottom:8px; line-height:1.6; }
+.badges { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+.badge { background:rgba(61,90,62,0.4); border:1px solid rgba(122,158,126,0.3); border-radius:20px; padding:3px 9px; font-size:11px; color:var(--mist); }
+.tnote { font-size:12px; color:rgba(200,216,201,0.65); font-style:italic; line-height:1.5; padding-top:8px; border-top:1px solid rgba(122,158,126,0.15); }
+.tfooter { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+.tdate { font-size:11px; color:var(--sage); }
+.delbtn { background:rgba(184,92,42,0.15); border:1px solid rgba(184,92,42,0.3); color:#d4673a; border-radius:8px; padding:5px 12px; font-size:12px; cursor:pointer; font-family:'Source Sans 3',sans-serif; }
+.fbar { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-bottom:14px; }
+.fbar::-webkit-scrollbar { display:none; }
+.fc { white-space:nowrap; flex-shrink:0; }
+.empty { text-align:center; padding:48px 20px; color:var(--sage); }
+.empty-icon { font-size:52px; opacity:0.4; margin-bottom:12px; }
+.notif { position:fixed; bottom:24px; left:16px; right:16px; background:linear-gradient(135deg,var(--moss),var(--bark)); border-radius:12px; padding:14px; font-size:14px; color:var(--cream); text-align:center; z-index:9999; opacity:0; transform:translateY(10px); transition:all 0.3s; pointer-events:none; }
+.notif.show { opacity:1; transform:translateY(0); }
+.irow { padding:7px 0; border-bottom:1px solid rgba(122,158,126,0.12); font-size:13px; color:var(--mist); display:flex; justify-content:space-between; align-items:center; }
+.irow strong { color:var(--amber); font-weight:600; }
+.glob-wrap { width:100%; height:200px; border-radius:12px; background:#0d1a0d; border:1px solid var(--moss); position:relative; overflow:hidden; margin-bottom:4px; }
+.glob-wrap svg { width:100%; height:100%; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div class="logo">Kamp<span>Günlüğü</span></div>
+    <span style="font-size:30px">⛺</span>
+  </div>
+  <div class="tabs">
+    <div class="tab active" id="tab-yeni" onclick="goPage('yeni')"><span class="tab-icon">✏️</span>Yeni</div>
+    <div class="tab" id="tab-gunluk" onclick="goPage('gunluk')"><span class="tab-icon">📋</span>Günlük</div>
+    <div class="tab" id="tab-istatistik" onclick="goPage('istatistik')"><span class="tab-icon">📊</span>İstatistik</div>
+  </div>
+</div>
+<div class="page active" id="page-yeni">
+  <div class="card" style="margin-top:16px">
+    <div class="stitle">📍 Konum</div>
+    <div class="gps-box">
+      <div class="gps-row">
+        <button class="gps-btn" id="gps-btn" onclick="getGPS()"><span id="gps-icon">🎯</span> Konumumu Al</button>
+        <div class="gps-status" id="gps-status">iPhone'unun konumunu otomatik al</div>
+      </div>
+      <div class="mini-map" id="mini-map">
+        <canvas id="map-canvas"></canvas>
+        <div class="map-placeholder" id="map-placeholder"><div class="big">🗺️</div><div>Konum almak için butona bas</div></div>
+        <div class="map-pin" id="map-pin" style="display:none">📍</div>
+        <div class="map-coords" id="map-coords" style="display:none"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div><label class="lbl">Yer Adı *</label><input id="f-name" type="text" placeholder="Bozburun, Marmaris..."></div>
+      <div><label class="lbl">GPS Koordinat</label><input id="f-loc" type="text" placeholder="Otomatik dolar" readonly style="font-size:12px"></div>
+    </div>
+    <div class="row2">
+      <div><label class="lbl">Giriş Tarihi</label><input id="f-from" type="date"></div>
+      <div><label class="lbl">Çıkış Tarihi</label><input id="f-to" type="date"></div>
+    </div>
+    <div class="row2" style="margin-bottom:0">
+      <div><label class="lbl">Konaklama (gece)</label><input id="f-nights" type="number" placeholder="2" min="0"></div>
+      <div><label class="lbl">Kamp Tipi</label>
+        <select id="f-camptype"><option value="">Seç...</option><option>Çadır</option><option>Karavan / Kamper</option><option>Bungalov</option><option>Çatı Çadırı</option><option>Vahşi Kamp</option><option>Diğer</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="stitle">🚗 Yolculuk</div>
+    <div class="row3">
+      <div><label class="lbl">Mesafe (km)</label><input id="f-km" type="number" placeholder="320" min="0"></div>
+      <div><label class="lbl">Yakıt (lt)</label><input id="f-fuel" type="number" placeholder="28" min="0" step="0.1"></div>
+      <div><label class="lbl">Süre (sa)</label><input id="f-hours" type="number" placeholder="4.5" min="0" step="0.5"></div>
+    </div>
+    <div class="row2" style="margin-bottom:0">
+      <div><label class="lbl">Araç</label><select id="f-vehicle"><option value="">Seç...</option><option>Araba</option><option>Karavan</option><option>Motosiklet</option><option>Kamper</option><option>Bisiklet</option><option>Diğer</option></select></div>
+      <div><label class="lbl">Yol Tipi</label><select id="f-road"><option value="">Seç...</option><option>Otoyol</option><option>Şehir içi</option><option>Dağ yolu</option><option>Orman yolu</option><option>Kum / Çakıl</option><option>Karma</option></select></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="stitle">⭐ Değerlendirme</div>
+    <div style="margin-bottom:14px">
+      <label class="lbl">Genel Puan</label>
+      <div class="stars"><span class="star" data-v="1">★</span><span class="star" data-v="2">★</span><span class="star" data-v="3">★</span><span class="star" data-v="4">★</span><span class="star" data-v="5">★</span></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="lbl">Tekrar Gider misin?</label>
+      <div class="tgroup"><button class="tgl" id="tgl-yes" onclick="setReturn(true)">✅ Evet</button><button class="tgl" id="tgl-no" onclick="setReturn(false)">❌ Hayır</button></div>
+    </div>
+    <div style="margin-bottom:14px">
+      <label class="lbl">Özellikler</label>
+      <div class="chips" id="chips">
+        <span class="chip" data-tag="Deniz kenarı">🌊 Deniz</span><span class="chip" data-tag="Göl kenarı">🏞️ Göl</span><span class="chip" data-tag="Ormanlık">🌳 Orman</span><span class="chip" data-tag="Dağlık">⛰️ Dağ</span><span class="chip" data-tag="Nehir kenarı">🏞️ Nehir</span><span class="chip" data-tag="Duş var">🚿 Duş</span><span class="chip" data-tag="Elektrik var">⚡ Elektrik</span><span class="chip" data-tag="Wifi var">📶 Wifi</span><span class="chip" data-tag="Ateş yeri">🔥 Ateş</span><span class="chip" data-tag="Sessiz">🤫 Sessiz</span><span class="chip" data-tag="Kalabalık">👥 Kalabalık</span><span class="chip" data-tag="Çocuk dostu">👶 Çocuk</span><span class="chip" data-tag="Evcil hayvan">🐕 Evcil</span>
+      </div>
+    </div>
+    <div><label class="lbl">Notlar & Anılar</label><textarea id="f-notes" placeholder="Harika bir gün batımı izledik..."></textarea></div>
+  </div>
+  <button class="btn" onclick="saveTrip()">⛺ Geziyi Kaydet</button>
+</div>
+<div class="page" id="page-gunluk">
+  <div style="margin-top:16px">
+    <div class="fbar">
+      <span class="chip fc on" onclick="setFilter(this,'all')">🗺️ Tümü</span>
+      <span class="chip fc" onclick="setFilter(this,'5star')">⭐ 5 Yıldız</span>
+      <span class="chip fc" onclick="setFilter(this,'return')">✅ Tekrar Gider</span>
+      <span class="chip fc" onclick="setFilter(this,'recent')">🕐 Son 5</span>
+    </div>
+    <div id="trips-list"></div>
+  </div>
+</div>
+<div class="page" id="page-istatistik">
+  <div style="margin-top:16px">
+    <div class="stitle">🏆 Özet</div>
+    <div class="sgrid">
+      <div class="sbox"><span class="sval" id="s-trips">0</span><span class="slbl">Gezi</span></div>
+      <div class="sbox"><span class="sval" id="s-km">0</span><span class="slbl">Toplam km</span></div>
+      <div class="sbox"><span class="sval" id="s-nights">0</span><span class="slbl">Gece</span></div>
+    </div>
+    <div class="sgrid">
+      <div class="sbox"><span class="sval" id="s-fuel">0</span><span class="slbl">Yakıt (lt)</span></div>
+      <div class="sbox"><span class="sval" id="s-hours">0</span><span class="slbl">Saat yolda</span></div>
+      <div class="sbox"><span class="sval" id="s-avg">—</span><span class="slbl">Ort. Puan</span></div>
+    </div>
+    <div class="card">
+      <div class="stitle">⛽ Yakıt Analizi</div>
+      <div id="fuel-analysis"><div class="irow"><span>Gezi ekleyince hesaplamalar görünecek.</span></div></div>
+    </div>
+    <div class="card">
+      <div class="stitle">🗺️ Gezilen Noktalar</div>
+      <div class="glob-wrap"><svg id="world-svg" viewBox="0 0 360 180"></svg></div>
+      <div id="coord-list" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="stitle">🌟 En İyi Geziler</div>
+      <div id="best-list"></div>
+    </div>
+    <div class="card">
+      <div class="stitle">🏕️ Sık Özellikler</div>
+      <div id="top-tags"></div>
+    </div>
+  </div>
+</div>
+<div class="notif" id="notif"></div>
+<script>
+(function(){
+var trips=[],starVal=0,returnVal=null,filterVal='all',selLat=null,selLng=null;
+try{var s=localStorage.getItem('kg_v4');if(s)trips=JSON.parse(s);}catch(e){}
+window.getGPS=function(){
+  if(!navigator.geolocation){setGPS('err','❌ Konum desteklenmiyor');return;}
+  var btn=document.getElementById('gps-btn'),icon=document.getElementById('gps-icon');
+  btn.classList.add('loading');icon.textContent='⏳';setGPS('','📡 Konum alınıyor...');
+  navigator.geolocation.getCurrentPosition(function(pos){
+    selLat=pos.coords.latitude;selLng=pos.coords.longitude;
+    var acc=Math.round(pos.coords.accuracy);
+    document.getElementById('f-loc').value=selLat.toFixed(5)+'°N, '+selLng.toFixed(5)+'°E';
+    setGPS('ok','✅ '+selLat.toFixed(4)+'°N, '+selLng.toFixed(4)+'°E (±'+acc+'m)');
+    showPin(selLat,selLng);btn.classList.remove('loading');icon.textContent='✅';
+    fetch('https://nominatim.openstreetmap.org/reverse?lat='+selLat+'&lon='+selLng+'&format=json&accept-language=tr')
+      .then(function(r){return r.json();}).then(function(d){
+        var a=d.address||{};var place=a.city||a.town||a.village||a.county||a.state||'';var country=a.country||'';
+        if(place&&!document.getElementById('f-name').value)document.getElementById('f-name').value=place+(country?', '+country:'');
+        var short=(d.display_name||'').split(',').slice(0,3).join(', ');if(short)setGPS('ok','📍 '+short);
+      }).catch(function(){});
+  },function(err){
+    var m=err.code===1?'❌ Konum izni reddedildi. Ayarlar > Safari > Konum':err.code===2?'❌ Konum alınamadı.':'❌ Zaman aşımı.';
+    setGPS('err',m);btn.classList.remove('loading');icon.textContent='🎯';
+  },{timeout:10000,enableHighAccuracy:true});
+};
+function setGPS(t,m){var el=document.getElementById('gps-status');el.textContent=m;el.className='gps-status'+(t?' '+t:'');}
+function showPin(lat,lng){
+  document.getElementById('map-placeholder').style.display='none';
+  var pin=document.getElementById('map-pin'),coords=document.getElementById('map-coords');
+  var canvas=document.getElementById('map-canvas'),wrap=document.getElementById('mini-map');
+  var w=wrap.offsetWidth||300,h=180;canvas.width=w;canvas.height=h;
+  var ctx=canvas.getContext('2d');
+  var grad=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);
+  grad.addColorStop(0,'#1e3a1e');grad.addColorStop(1,'#0d1a0d');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(61,90,62,0.3)';ctx.lineWidth=1;
+  for(var gx=0;gx<w;gx+=40){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+  for(var gy=0;gy<h;gy+=40){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(w,gy);ctx.stroke();}
+  for(var r=20;r<=80;r+=20){ctx.beginPath();ctx.arc(w/2,h/2,r,0,Math.PI*2);ctx.strokeStyle='rgba(212,135,58,0.12)';ctx.stroke();}
+  pin.style.display='block';pin.style.left='50%';pin.style.top='50%';
+  coords.style.display='block';coords.textContent=lat.toFixed(4)+'°N  '+lng.toFixed(4)+'°E';
+}
+var starEls=document.querySelectorAll('.star');
+for(var i=0;i<starEls.length;i++){(function(el){el.addEventListener('click',function(){starVal=parseInt(el.getAttribute('data-v'));for(var j=0;j<starEls.length;j++)starEls[j].classList.toggle('on',parseInt(starEls[j].getAttribute('data-v'))<=starVal);});})(starEls[i]);}
+var chipEls=document.querySelectorAll('#chips .chip');
+for(var i=0;i<chipEls.length;i++){(function(el){el.addEventListener('click',function(){el.classList.toggle('on');});})(chipEls[i]);}
+window.setReturn=function(v){returnVal=v;document.getElementById('tgl-yes').classList.toggle('on',v===true);document.getElementById('tgl-no').classList.toggle('on',v===false);};
+window.saveTrip=function(){
+  var name=document.getElementById('f-name').value.trim();
+  if(!name){showNotif('⚠️ Lütfen bir yer adı gir');return;}
+  var tags=[];var cels=document.querySelectorAll('#chips .chip.on');
+  for(var i=0;i<cels.length;i++)tags.push(cels[i].getAttribute('data-tag'));
+  var t={id:Date.now(),name:name,loc:document.getElementById('f-loc').value.trim(),lat:selLat,lng:selLng,
+    dateFrom:document.getElementById('f-from').value,dateTo:document.getElementById('f-to').value,
+    nights:parseInt(document.getElementById('f-nights').value)||0,campType:document.getElementById('f-camptype').value,
+    km:parseFloat(document.getElementById('f-km').value)||0,fuel:parseFloat(document.getElementById('f-fuel').value)||0,
+    hours:parseFloat(document.getElementById('f-hours').value)||0,vehicle:document.getElementById('f-vehicle').value,
+    road:document.getElementById('f-road').value,stars:starVal,willReturn:returnVal,tags:tags,
+    notes:document.getElementById('f-notes').value.trim(),date:new Date().toLocaleDateString('tr-TR')};
+  trips.unshift(t);save();resetForm();showNotif('⛺ Gezi kaydedildi!');
+};
+function resetForm(){
+  ['f-name','f-from','f-to','f-nights','f-km','f-fuel','f-hours','f-notes'].forEach(function(id){document.getElementById(id).value='';});
+  document.getElementById('f-loc').value='';
+  ['f-camptype','f-vehicle','f-road'].forEach(function(id){document.getElementById(id).selectedIndex=0;});
+  starVal=0;returnVal=null;selLat=null;selLng=null;
+  for(var i=0;i<starEls.length;i++)starEls[i].classList.remove('on');
+  document.getElementById('tgl-yes').classList.remove('on');document.getElementById('tgl-no').classList.remove('on');
+  for(var i=0;i<chipEls.length;i++)chipEls[i].classList.remove('on');
+  document.getElementById('gps-icon').textContent='🎯';document.getElementById('gps-btn').classList.remove('loading');
+  setGPS('','iPhone\'unun konumunu otomatik al');
+  document.getElementById('map-placeholder').style.display='';
+  document.getElementById('map-pin').style.display='none';document.getElementById('map-coords').style.display='none';
+  var ctx=document.getElementById('map-canvas').getContext('2d');ctx.clearRect(0,0,9999,9999);
+}
+function save(){try{localStorage.setItem('kg_v4',JSON.stringify(trips));}catch(e){}}
+window.deleteTrip=function(id){trips=trips.filter(function(t){return t.id!==id;});save();renderList();showNotif('🗑️ Gezi silindi');};
+window.setFilter=function(el,v){var fels=document.querySelectorAll('.fbar .chip');for(var i=0;i<fels.length;i++)fels[i].classList.remove('on');el.classList.add('on');filterVal=v;renderList();};
+function renderList(){
+  var c=document.getElementById('trips-list');var list=trips.slice();
+  if(filterVal==='5star')list=list.filter(function(t){return t.stars===5;});
+  else if(filterVal==='return')list=list.filter(function(t){return t.willReturn===true;});
+  else if(filterVal==='recent')list=list.slice(0,5);
+  if(!list.length){c.innerHTML='<div class="empty"><div class="empty-icon">🌲</div><div style="font-size:14px">Kayıt bulunamadı.</div></div>';return;}
+  var html='';
+  for(var i=0;i<list.length;i++){
+    var t=list[i];var stars='';for(var s=0;s<t.stars;s++)stars+='⭐';
+    var cons=(t.km>0&&t.fuel>0)?(t.fuel/t.km*100).toFixed(1)+' lt/100km':'';
+    var ret=t.willReturn===true?'✅ Tekrar gider':t.willReturn===false?'❌ Tekrar gitmez':'';
+    var meta=[];if(t.dateFrom)meta.push('📅 '+fmtDate(t.dateFrom)+(t.dateTo?' – '+fmtDate(t.dateTo):''));if(t.loc)meta.push('📍 '+t.loc);
+    var b='';if(t.nights)b+='<span class="badge">🌙 '+t.nights+' gece</span>';if(t.km)b+='<span class="badge">🛣️ '+t.km+' km</span>';
+    if(t.fuel)b+='<span class="badge">⛽ '+t.fuel+' lt</span>';if(t.hours)b+='<span class="badge">⏱️ '+t.hours+' sa</span>';
+    if(cons)b+='<span class="badge">📊 '+cons+'</span>';if(t.vehicle)b+='<span class="badge">🚗 '+t.vehicle+'</span>';
+    if(t.campType)b+='<span class="badge">⛺ '+t.campType+'</span>';if(ret)b+='<span class="badge">'+ret+'</span>';
+    for(var j=0;j<t.tags.length;j++)b+='<span class="badge">'+t.tags[j]+'</span>';
+    html+='<div class="tcard"><div class="thead"><div class="tname">'+esc(t.name)+'</div><div class="tstars">'+stars+'</div></div>'+
+      (meta.length?'<div class="tmeta">'+meta.join('<br>')+'</div>':'')+
+      (b?'<div class="badges">'+b+'</div>':'')+
+      (t.notes?'<div class="tnote">"'+esc(t.notes)+'"</div>':'')+
+      '<div class="tfooter"><span class="tdate">'+t.date+'</span><button class="delbtn" onclick="deleteTrip('+t.id+')">🗑️ Sil</button></div></div>';
+  }
+  c.innerHTML=html;
+}
+function renderStats(){
+  var tk=0,tf=0,th=0,tn=0,ss=0,sc=0;
+  for(var i=0;i<trips.length;i++){tk+=trips[i].km||0;tf+=trips[i].fuel||0;th+=trips[i].hours||0;tn+=trips[i].nights||0;if(trips[i].stars>0){ss+=trips[i].stars;sc++;}}
+  document.getElementById('s-trips').textContent=trips.length;
+  document.getElementById('s-km').textContent=tk>999?(tk/1000).toFixed(1)+'k':tk;
+  document.getElementById('s-nights').textContent=tn;document.getElementById('s-fuel').textContent=tf.toFixed(0);
+  document.getElementById('s-hours').textContent=th.toFixed(0);document.getElementById('s-avg').textContent=sc?(ss/sc).toFixed(1):'—';
+  var fa=document.getElementById('fuel-analysis');
+  if(trips.length&&tk>0){var ac=(tf/tk*100).toFixed(2);var spd=th>0?(tk/th).toFixed(0):'—';
+    fa.innerHTML='<div class="irow"><span>⛽ Ort. tüketim</span><strong>'+ac+' lt/100km</strong></div>'+
+      '<div class="irow"><span>🛣️ Toplam mesafe</span><strong>'+tk+' km</strong></div>'+
+      '<div class="irow"><span>⏱️ Ort. hız</span><strong>'+spd+' km/sa</strong></div>'+
+      '<div class="irow"><span>💧 Toplam yakıt</span><strong>'+tf.toFixed(1)+' lt</strong></div>'+
+      '<div class="irow"><span>🕐 Toplam yol</span><strong>'+th.toFixed(1)+' sa</strong></div>';
+  }else{fa.innerHTML='<div class="irow"><span>Gezi ekleyince hesaplamalar görünecek.</span></div>';}
+  var svg=document.getElementById('world-svg');svg.innerHTML='';
+  var bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','360');bg.setAttribute('height','180');bg.setAttribute('fill','#0d1a0d');svg.appendChild(bg);
+  for(var gx=0;gx<=360;gx+=30){var gl=document.createElementNS('http://www.w3.org/2000/svg','line');gl.setAttribute('x1',gx);gl.setAttribute('y1',0);gl.setAttribute('x2',gx);gl.setAttribute('y2',180);gl.setAttribute('stroke','rgba(61,90,62,0.3)');gl.setAttribute('stroke-width','0.5');svg.appendChild(gl);}
+  for(var gy=0;gy<=180;gy+=30){var gl2=document.createElementNS('http://www.w3.org/2000/svg','line');gl2.setAttribute('x1',0);gl2.setAttribute('y1',gy);gl2.setAttribute('x2',360);gl2.setAttribute('y2',gy);gl2.setAttribute('stroke','rgba(61,90,62,0.3)');gl2.setAttribute('stroke-width','0.5');svg.appendChild(gl2);}
+  var eq=document.createElementNS('http://www.w3.org/2000/svg','line');eq.setAttribute('x1',0);eq.setAttribute('y1',90);eq.setAttribute('x2',360);eq.setAttribute('y2',90);eq.setAttribute('stroke','rgba(122,158,126,0.4)');eq.setAttribute('stroke-width','1');svg.appendChild(eq);
+  var wc=trips.filter(function(t){return t.lat&&t.lng;}).reverse();
+  if(!wc.length){var txt=document.createElementNS('http://www.w3.org/2000/svg','text');txt.setAttribute('x','180');txt.setAttribute('y','95');txt.setAttribute('text-anchor','middle');txt.setAttribute('fill','rgba(122,158,126,0.5)');txt.setAttribute('font-size','12');txt.textContent='GPS ile kaydedilen konumlar burada görünür';svg.appendChild(txt);}
+  else{for(var i=0;i<wc.length-1;i++){var ln=document.createElementNS('http://www.w3.org/2000/svg','line');ln.setAttribute('x1',wc[i].lng+180);ln.setAttribute('y1',90-wc[i].lat);ln.setAttribute('x2',wc[i+1].lng+180);ln.setAttribute('y2',90-wc[i+1].lat);ln.setAttribute('stroke','rgba(212,135,58,0.4)');ln.setAttribute('stroke-width','1');ln.setAttribute('stroke-dasharray','3,3');svg.appendChild(ln);}
+  for(var i=0;i<wc.length;i++){var cx=wc[i].lng+180,cy=90-wc[i].lat;var rng=document.createElementNS('http://www.w3.org/2000/svg','circle');rng.setAttribute('cx',cx);rng.setAttribute('cy',cy);rng.setAttribute('r','6');rng.setAttribute('fill','none');rng.setAttribute('stroke','rgba(212,135,58,0.4)');rng.setAttribute('stroke-width','1');svg.appendChild(rng);var dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);dot.setAttribute('r','3');dot.setAttribute('fill','#d4873a');svg.appendChild(dot);var lbl=document.createElementNS('http://www.w3.org/2000/svg','text');lbl.setAttribute('x',cx+5);lbl.setAttribute('y',cy-5);lbl.setAttribute('fill','#f5f0e8');lbl.setAttribute('font-size','8');lbl.textContent=wc[i].name.split(',')[0].substring(0,12);svg.appendChild(lbl);}}
+  var cl=document.getElementById('coord-list');
+  if(wc.length){cl.innerHTML=wc.slice(0,5).map(function(t){return '<div class="irow"><span>📍 '+esc(t.name)+'</span><span style="font-size:11px;color:var(--sage)">'+t.lat.toFixed(2)+'°N '+t.lng.toFixed(2)+'°E</span></div>';}).join('');}
+  else{cl.innerHTML='<div style="font-size:12px;color:var(--sage);padding:8px 0">GPS ile kaydedilen geziler burada görünür.</div>';}
+  var best=trips.slice().filter(function(t){return t.stars>0;}).sort(function(a,b){return b.stars-a.stars;}).slice(0,3);
+  var bl=document.getElementById('best-list');
+  if(best.length){var bh='';var medals=['🥇','🥈','🥉'];for(var i=0;i<best.length;i++){var t=best[i];var st='';for(var s2=0;s2<t.stars;s2++)st+='⭐';bh+='<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(122,158,126,0.12)"><span style="font-size:20px">'+medals[i]+'</span><div style="flex:1"><div style="font-size:14px;color:var(--cream);font-weight:600">'+esc(t.name)+'</div><div style="font-size:11px;color:var(--sage)">'+st+' · '+t.km+' km · '+t.nights+' gece</div></div>'+(t.willReturn===true?'<span>✅</span>':'')+'</div>';}bl.innerHTML=bh;}
+  else{bl.innerHTML='<div style="color:var(--sage);font-size:13px">Değerlendirme eklenince burada görünür.</div>';}
+  var tagMap={};for(var i=0;i<trips.length;i++)for(var j=0;j<trips[i].tags.length;j++){var tg=trips[i].tags[j];tagMap[tg]=(tagMap[tg]||0)+1;}
+  var tagArr=[];for(var k in tagMap)tagArr.push([k,tagMap[k]]);tagArr.sort(function(a,b){return b[1]-a[1];});
+  var tt=document.getElementById('top-tags');
+  if(tagArr.length){var th2='';for(var i=0;i<Math.min(tagArr.length,8);i++)th2+='<span class="badge" style="margin:3px">'+tagArr[i][0]+' <strong style="color:#d4873a">×'+tagArr[i][1]+'</strong></span>';tt.innerHTML=th2;}
+  else{tt.innerHTML='<div style="color:var(--sage);font-size:13px">Gezi ekleyince görünür.</div>';}
+}
+window.goPage=function(name){
+  ['yeni','gunluk','istatistik'].forEach(function(p){document.getElementById('page-'+p).classList.remove('active');document.getElementById('tab-'+p).classList.remove('active');});
+  document.getElementById('page-'+name).classList.add('active');document.getElementById('tab-'+name).classList.add('active');
+  if(name==='gunluk')renderList();if(name==='istatistik')renderStats();
+};
+function showNotif(msg){var n=document.getElementById('notif');n.textContent=msg;n.classList.add('show');setTimeout(function(){n.classList.remove('show');},2500);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmtDate(d){if(!d)return '';try{var p=d.split('-');var m=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];return parseInt(p[2])+' '+m[parseInt(p[1])-1]+' '+p[0];}catch(e){return d;}}
+})();
+</script>
+</body>
+</html>
